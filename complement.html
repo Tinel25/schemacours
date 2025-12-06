@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schéma Interactif - Le Complément</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.6.1/mermaid.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"></script>
+    
+    <style>
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: #f0f2f5; 
+            margin: 0; 
+            height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            overflow: hidden; /* On empêche le scroll de la page principale */
+        }
+        
+        h2 { 
+            margin: 10px 0 5px 0; 
+            color: #2c3e50; 
+            font-size: 1.5rem;
+            z-index: 10;
+        }
+
+        .legend { 
+            margin-bottom: 10px; 
+            font-size: 0.85em; 
+            background: rgba(255,255,255,0.8);
+            padding: 5px 15px;
+            border-radius: 20px;
+            z-index: 10;
+        }
+        span.dot { height: 10px; width: 10px; display: inline-block; margin-right: 5px; border-radius: 50%; }
+
+        /* Le conteneur principal devient une fenêtre de visualisation */
+        #diagram-container { 
+            background: white; 
+            width: 100%; 
+            flex-grow: 1; /* Prend tout l'espace restant */
+            border-top: 1px solid #ccc;
+            position: relative;
+            overflow: hidden; /* Important pour le zoom */
+        }
+
+        /* Styles pour le mermaid rendu */
+        .mermaid { height: 100%; width: 100%; }
+        svg { height: 100% !important; width: 100% !important; }
+
+        .btn-print {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            background: #2c3e50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            z-index: 100;
+        }
+        .btn-print:hover { background: #34495e; }
+    </style>
+</head>
+<body>
+
+    <h2>Le Système du Complément</h2>
+    <div class="legend">
+        <span class="dot" style="background:#ffccbc;"></span>Déclencheur
+        <span class="dot" style="background:#bbdefb; margin-left:10px;"></span>Enzyme
+        <span class="dot" style="background:#fff9c4; margin-left:10px;"></span>Produit
+        <span class="dot" style="background:#cfd8dc; margin-left:10px;"></span>Pathologie
+        <span style="margin-left: 15px; color: #666; font-style: italic;">(Utilisez la molette pour zoomer)</span>
+    </div>
+
+    <button class="btn-print" onclick="resetZoom()">Recentrer / Reset</button>
+
+    <div id="diagram-container">
+        <div class="mermaid">
+            %% TD = Top Down (Haut vers Bas)
+            graph TD
+            
+            %% --- STYLES ---
+            classDef trigger fill:#ffccbc,stroke:#333,stroke-width:1px;
+            classDef enzyme fill:#bbdefb,stroke:#1976d2,stroke-width:2px;
+            classDef product fill:#fff9c4,stroke:#fbc02d,stroke-width:2px;
+            classDef patho fill:#cfd8dc,stroke:#546e7a,stroke-width:1px,stroke-dasharray: 5 5;
+            classDef regul fill:#ffcdd2,stroke:#c62828,color:#c62828,stroke-width:1px;
+
+            %% === ETAGE 1 : ACTIVATION (TOUT EN HAUT) ===
+            subgraph ETAGE_1 [1. LES 3 VOIES D'ACTIVATION]
+                direction LR
+                
+                subgraph VC [Voie Classique]
+                    direction TB
+                    Start_C(<b>Ag-Ac</b><br/>IgM/IgG):::trigger
+                    C1[C1 q,r,s]:::trigger
+                    Start_C --> C1
+                    Inh_C1[Inh: C1-Inh]:::regul -.-> C1
+                end
+
+                subgraph VL [Voie Lectines]
+                    direction TB
+                    Start_L(<b>Mannose</b><br/>Bactérie):::trigger
+                    MBL[MBL-MASP]:::trigger
+                    Start_L --> MBL
+                end
+
+                subgraph VA [Voie Alterne]
+                    direction TB
+                    Start_A(<b>Surface</b><br/>Pathogène):::trigger
+                    C3_Spont[C3 Spontané]:::trigger
+                    Start_A --> C3_Spont
+                end
+            end
+
+            %% === ETAGE 2 : CONVERGENCE (MILIEU) ===
+            subgraph ETAGE_2 [2. AMPLIFICATION C3]
+                direction TB
+                
+                %% Les flèches descendent des voies
+                C1 -->|Clive C4 et C2| C3Conv_CL(<b>C3 CONVERTASE Classique</b><br/>C4b2a):::enzyme
+                MBL -->|Clive C4 et C2| C3Conv_CL
+                C3_Spont -->|Facteur B+D| C3Conv_Alt(<b>C3 CONVERTASE Alterne</b><br/>C3bBb):::enzyme
+
+                %% Action
+                C3Conv_CL --> CLIVAGE_C3{Clivage C3}
+                C3Conv_Alt --> CLIVAGE_C3
+                
+                CLIVAGE_C3 --> C3A(<b>C3a</b><br/>Inflammation):::product
+                CLIVAGE_C3 --> C3B(<b>C3b</b><br/>Opsonisation):::product
+                
+                %% Boucle
+                C3B -->|Boucle Amplification| C3Conv_Alt
+                
+                %% Pathologie Lupus
+                Path_Lupus[Déficit C1,C2,C4:<br/>Lupus/MAI]:::patho -.-> C3Conv_CL
+            end
+
+            %% === ETAGE 3 : FINAL (BAS) ===
+            subgraph ETAGE_3 [3. PHASE LYTIQUE]
+                direction TB
+                
+                C3B --> C5Conv(<b>C5 CONVERTASE</b><br/>C4b2a3b / C3bBb3b):::enzyme
+                C5Conv --> CLIVAGE_C5{Clivage C5}
+                
+                CLIVAGE_C5 --> C5A(<b>C5a</b><br/>Chimiotactisme):::product
+                CLIVAGE_C5 --> C5B(<b>C5b</b>):::product
+                
+                C5B --> MAC(<b>MAC / CAM</b><br/>Complexe Attaque Membranaire):::product
+                
+                %% Régulation et Pathos
+                Reg_MAC[Inh: CD59]:::regul -.-> MAC
+                Path_Hemo[Déficit CD59:<br/>Hémoglobinurie]:::patho -.-> Reg_MAC
+                Path_Men[Déficit C5-C9:<br/>Méningite]:::patho -.-> MAC
+                
+                MAC --> MORT(<b>LYSE OSMOTIQUE</b>):::trigger
+            end
+        </div>
+    </div>
+
+    <script>
+        var panZoomInstance;
+
+        // Fonction d'initialisation
+        mermaid.initialize({ startOnLoad: true, theme: 'default' });
+
+        // Attendre que le diagramme soit dessiné pour activer le zoom
+        window.addEventListener('load', function() {
+            // Petite pause pour s'assurer que Mermaid a fini le rendu SVG
+            setTimeout(function() {
+                var svgElement = document.querySelector('.mermaid svg');
+                if (svgElement) {
+                    // Suppression des tailles fixes pour permettre le scaling
+                    svgElement.removeAttribute('height');
+                    svgElement.style.width = '100%';
+                    svgElement.style.height = '100%';
+
+                    // Activation du Pan & Zoom
+                    panZoomInstance = svgPanZoom(svgElement, {
+                        zoomEnabled: true,
+                        controlIconsEnabled: true, // Affiche les boutons +/-
+                        fit: true,
+                        center: true,
+                        minZoom: 0.5,
+                        maxZoom: 10
+                    });
+                }
+            }, 500);
+        });
+
+        function resetZoom() {
+            if(panZoomInstance) {
+                panZoomInstance.resetZoom();
+                panZoomInstance.center();
+            }
+        }
+    </script>
+</body>
+</html>
